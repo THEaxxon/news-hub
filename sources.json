@@ -1,0 +1,23 @@
+{
+  "sources": [
+    {"name": "Yale E360", "url": "https://e360.yale.edu/", "feed": "https://e360.yale.edu/feed.xml", "section": "nature"},
+    {"name": "bioGraphic", "url": "https://biographic.com/", "feed": "https://biographic.com/feed/", "section": "nature"},
+    {"name": "Inside Climate News", "url": "https://insideclimatenews.org/", "feed": "https://insideclimatenews.org/feed/", "section": "nature"},
+    {"name": "Guardian Environment", "url": "https://www.theguardian.com/uk/environment", "feed": "https://www.theguardian.com/uk/environment/rss", "section": "nature"},
+    {"name": "Science News", "url": "https://www.sciencenews.org/", "feed": "https://www.sciencenews.org/feed", "section": "interesting"},
+    {"name": "Spektrum", "url": "https://www.spektrum.de/", "feed": "https://www.spektrum.de/alias/rss/spektrum-de-rss-feed/996406", "section": "interesting", "lang": "de"},
+    {"name": "RiffReporter", "url": "https://www.riffreporter.de/de", "section": "nature", "lang": "de"},
+    {"name": "Dexerto", "url": "https://www.dexerto.com/", "feed": "https://www.dexerto.com/feed/", "section": "interesting"}
+  ],
+  "popular": [
+    {"name": "r/science", "feed": "https://www.reddit.com/r/science/top/.rss?t=day"},
+    {"name": "r/nature", "feed": "https://www.reddit.com/r/nature/top/.rss?t=day"},
+    {"name": "r/NatureIsFuckingLit", "feed": "https://www.reddit.com/r/NatureIsFuckingLit/top/.rss?t=day"},
+    {"name": "r/Damnthatsinteresting", "feed": "https://www.reddit.com/r/Damnthatsinteresting/top/.rss?t=day"}
+  ],
+  "links": [
+    {"name": "@Dexerto on X", "url": "https://x.com/Dexerto"},
+    {"name": "@Pirat_Nation on X", "url": "https://x.com/Pirat_Nation"},
+    {"name": "@pubity on X", "url": "https://x.com/pubity"}
+  ]
+}

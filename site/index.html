@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>News Hub</title>
+<style>
+:root{--bg:#fafaf8;--card:#fff;--ink:#181a1b;--dim:#6b7075;--line:#e6e5e0;--accent:#0f7a55}
+@media (prefers-color-scheme:dark){:root{--bg:#111314;--card:#191c1e;--ink:#eceeef;--dim:#959ca2;--line:#2a2e31;--accent:#4fd1a0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main,header>div{max-width:760px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 0 10px;z-index:1}
+h1{font-size:20px;margin:0;display:inline}
+#updated{color:var(--dim);font-size:13px;margin-left:10px}
+nav{display:flex;gap:6px;margin:10px 0;overflow-x:auto}
+button,select,input{font:inherit;font-size:14px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button{cursor:pointer;white-space:nowrap}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.filters{display:flex;gap:6px}
+input{flex:1;min-width:0}
+article{padding:14px 0;border-bottom:1px solid var(--line)}
+.meta{font-size:12.5px;color:var(--dim);display:flex;gap:8px;flex-wrap:wrap}
+.topic{color:var(--accent);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.new{color:#d9540b;font-weight:700}
+a{color:inherit;text-decoration:none}
+h2{font-size:17px;margin:3px 0;line-height:1.35}
+h2 a:hover{text-decoration:underline}
+h2 a:visited{color:var(--dim)}
+p{margin:0;font-size:14px;color:var(--dim)}
+footer{font-size:13px;color:var(--dim);padding:24px 0 48px}
+footer a{text-decoration:underline;margin-right:12px}
+</style>
+</head>
+<body>
+<header><div>
+  <h1>News Hub</h1><span id="updated"></span>
+  <nav id="tabs"></nav>
+  <div class="filters">
+    <input id="search" type="search" placeholder="Search headlines" aria-label="Search headlines">
+    <select id="source" aria-label="Website"></select>
+  </div>
+</div></header>
+<main>
+  <div id="list">Loading…</div>
+  <footer></footer>
+</main>
+<script>
+const TABS = {all:"Latest", popular:"Popular", nature:"Nature & Animals", interesting:"Interesting"};
+const NATURE_TOPICS = ["Animals","Oceans","Nature","Climate"];
+const $ = s => document.querySelector(s);
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
+const safe = url => /^https?:\/\//i.test(url) ? url : "#";
+const link = (text, url) => { const a = el("a", text); a.href = safe(url); a.target = "_blank"; a.rel = "noopener noreferrer"; return a; };
+const ago = t => { if (!t) return ""; const m = Math.max(1, (Date.now()/1000 - t)/60);
+  return m < 60 ? `${Math.floor(m)} min ago` : m < 1440 ? `${Math.floor(m/60)} h ago` : `${Math.floor(m/1440)} d ago`; };
+
+let data, tab = TABS[location.hash.slice(1)] ? location.hash.slice(1) : "all";
+let seen = 0;
+try { seen = +localStorage.getItem("seen") || 0; } catch {}
+
+function visible() {
+  let list = data.items;
+  if (tab === "nature") list = list.filter(i => i.section === "nature" || NATURE_TOPICS.includes(i.topic));
+  if (tab === "interesting") list = list.filter(i => i.section === "interesting");
+  // Popular: headlines several websites share, then the day's top Reddit posts.
+  if (tab === "popular") list = [...data.items.filter(i => i.also.length), ...data.popular];
+  const q = $("#search").value.trim().toLowerCase(), src = $("#source").value;
+  return list.filter(i => (!src || i.source === src) && (!q || `${i.title} ${i.summary} ${i.topic}`.toLowerCase().includes(q)));
+}
+
+function render() {
+  for (const b of $("#tabs").children) b.setAttribute("aria-pressed", b.dataset.tab === tab);
+  const rows = visible().map(i => {
+    const meta = el("div", "", "meta");
+    meta.append(el("span", i.topic, "topic"), el("span", i.source));
+    if (i.time) meta.append(el("span", ago(i.time)));
+    if (seen && i.time > seen) meta.append(el("span", "NEW", "new"));
+    if (i.also?.length) meta.append(el("span", "also on " + i.also.join(", ")));
+    const h = el("h2"); h.lang = i.lang; h.append(link(i.title, i.link));
+    const row = el("article"); row.append(meta, h);
+    if (i.summary) { const p = el("p", i.summary); p.lang = i.lang; row.append(p); }
+    return row;
+  });
+  $("#list").replaceChildren(...(rows.length ? rows : [el("article", "Nothing here right now.")]));
+}
+
+async function load() {
+  try {
+    const res = await fetch("news.json", {cache: "no-store"});
+    if (!res.ok) throw new Error(res.status);
+    data = await res.json();
+  } catch {
+    if (!data) $("#list").textContent = "Could not load the news. Try again in a moment.";
+    return;
+  }
+  $("#updated").textContent = "updated " + ago(data.updated);
+  const chosen = $("#source").value;
+  const names = [...new Set([...data.items, ...data.popular].map(i => i.source))].sort();
+  $("#source").replaceChildren(new Option("All websites", ""), ...names.map(n => new Option(n, n)));
+  $("#source").value = names.includes(chosen) ? chosen : "";
+  const foot = $("footer"), failed = data.status.filter(s => !s.ok).map(s => s.name);
+  foot.replaceChildren(el("div", "No free feed, open directly:"), ...data.links.map(l => link(l.name, l.url)));
+  if (failed.length) foot.append(el("div", "Could not be read in the last update: " + failed.join(", ")));
+  render();
+  try { localStorage.setItem("seen", data.updated); } catch {}
+}
+
+for (const [key, label] of Object.entries(TABS)) {
+  const b = el("button", label); b.dataset.tab = key;
+  b.onclick = () => { tab = key; location.hash = key; render(); scrollTo(0, 0); };
+  $("#tabs").append(b);
+}
+$("#search").oninput = () => data && render();
+$("#source").onchange = () => data && render();
+load();
+setInterval(load, 10 * 60 * 1000);
+</script>
+</body>
+</html>
