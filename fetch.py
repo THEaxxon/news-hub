@@ -88,7 +88,7 @@ def read_source(src, popular=False):
         when = min(calendar.timegm(stamp), now) if stamp else None
         if when and now - when > MAX_AGE_DAYS * 86400:
             continue
-        # Reddit summaries are only submission boilerplate.
+        # Popular feeds' summaries are only link boilerplate.
         summary = "" if popular else clean(e.get("summary"), 220)
         items.append({"title": title, "link": link, "summary": summary, "time": when,
                       "source": src["name"], "section": src.get("section", "interesting"),
