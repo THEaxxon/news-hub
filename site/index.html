@@ -63,8 +63,8 @@ function visible() {
   let list = data.items;
   if (tab === "nature") list = list.filter(i => i.section === "nature" || NATURE_TOPICS.includes(i.topic));
   if (tab === "interesting") list = list.filter(i => i.section === "interesting");
-  // Popular: shared headlines and the day's top Reddit posts, then Google News' science and wildlife picks.
-  if (tab === "popular") list = [...data.items.filter(i => i.also.length || i.top), ...data.popular];
+  // Popular: headlines several websites share, then Google News' science and wildlife picks.
+  if (tab === "popular") list = [...data.items.filter(i => i.also.length), ...data.popular];
   const q = $("#search").value.trim().toLowerCase(), src = $("#source").value;
   return list.filter(i => (!src || i.source === src) && (!q || `${i.title} ${i.summary} ${i.topic}`.toLowerCase().includes(q)));
 }
@@ -100,7 +100,7 @@ async function load() {
   $("#source").replaceChildren(new Option("All websites", ""), ...names.map(n => new Option(n, n)));
   $("#source").value = names.includes(chosen) ? chosen : "";
   const foot = $("footer"), failed = data.status.filter(s => !s.ok).map(s => s.name);
-  foot.replaceChildren(el("div", "No free feed, open directly:"), ...data.links.map(l => link(l.name, l.url)));
+  foot.replaceChildren(el("div", "Open directly:"), ...data.links.map(l => link(l.name, l.url)));
   if (failed.length) foot.append(el("div", "Could not be read in the last update: " + failed.join(", ")));
   render();
   try { localStorage.setItem("seen", data.updated); } catch {}

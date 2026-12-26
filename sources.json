@@ -7,15 +7,15 @@
     {"name": "Science News", "url": "https://www.sciencenews.org/", "feed": "https://www.sciencenews.org/feed", "section": "interesting"},
     {"name": "Spektrum", "url": "https://www.spektrum.de/", "feed": "https://www.spektrum.de/alias/rss/spektrum-de-rss-feed/996406", "section": "interesting", "lang": "de"},
     {"name": "RiffReporter", "url": "https://www.riffreporter.de/de", "section": "nature", "lang": "de"},
-    {"name": "Dexerto", "url": "https://www.dexerto.com/", "feed": "https://www.dexerto.com/feed/", "section": "interesting"},
-    {"name": "Reddit: nature", "url": "https://www.reddit.com/user/npzhy/m/nature/", "feed": "https://www.reddit.com/user/npzhy/m/nature/top/.rss?t=day", "section": "nature", "top": true},
-    {"name": "Reddit: interestingaf", "url": "https://www.reddit.com/user/npzhy/m/interestingaf/", "feed": "https://www.reddit.com/user/npzhy/m/interestingaf/top/.rss?t=day", "section": "interesting", "top": true}
+    {"name": "Dexerto", "url": "https://www.dexerto.com/", "feed": "https://www.dexerto.com/feed/", "section": "interesting"}
   ],
   "popular": [
     {"name": "Google News Science", "feed": "https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=en-US&gl=US&ceid=US:en"},
     {"name": "Google News Wildlife", "feed": "https://news.google.com/rss/search?q=wildlife+OR+animals+when:2d&hl=en-US&gl=US&ceid=US:en"}
   ],
   "links": [
+    {"name": "Reddit: nature", "url": "https://www.reddit.com/user/npzhy/m/nature/"},
+    {"name": "Reddit: interestingaf", "url": "https://www.reddit.com/user/npzhy/m/interestingaf/"},
     {"name": "@Dexerto on X", "url": "https://x.com/Dexerto"},
     {"name": "@Pirat_Nation on X", "url": "https://x.com/Pirat_Nation"},
     {"name": "@pubity on X", "url": "https://x.com/pubity"}
