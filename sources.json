@@ -7,7 +7,8 @@
     {"name": "Science News", "url": "https://www.sciencenews.org/", "feed": "https://www.sciencenews.org/feed", "section": "interesting"},
     {"name": "Spektrum", "url": "https://www.spektrum.de/", "feed": "https://www.spektrum.de/alias/rss/spektrum-de-rss-feed/996406", "section": "interesting", "lang": "de"},
     {"name": "RiffReporter", "url": "https://www.riffreporter.de/de", "section": "nature", "lang": "de"},
-    {"name": "Dexerto", "url": "https://www.dexerto.com/", "feed": "https://www.dexerto.com/feed/", "section": "interesting"}
+    {"name": "Dexerto", "url": "https://www.dexerto.com/", "feed": "https://www.dexerto.com/feed/", "section": "interesting"},
+    {"name": "New York Post", "url": "https://nypost.com/", "feed": "https://nypost.com/feed/", "section": "interesting"}
   ],
   "popular": [
     {"name": "Google News Science", "feed": "https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=en-US&gl=US&ceid=US:en"},

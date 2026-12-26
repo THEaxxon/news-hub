@@ -19,7 +19,12 @@ button{cursor:pointer;white-space:nowrap}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .filters{display:flex;gap:6px}
 input{flex:1;min-width:0}
-article{padding:14px 0;border-bottom:1px solid var(--line)}
+article{padding:14px 0;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:flex-start}
+.text{flex:1;min-width:0;overflow-wrap:break-word}
+.pic{width:132px;height:92px;flex:none;border-radius:8px;object-fit:cover;background:var(--card);border:1px solid var(--line)}
+.pic.icon{object-fit:contain;padding:28px}
+.fav{width:14px;height:14px;vertical-align:-2px;margin-right:5px}
+@media (max-width:520px){.pic{width:88px;height:66px}.pic.icon{padding:18px}}
 .meta{font-size:12.5px;color:var(--dim);display:flex;gap:8px;flex-wrap:wrap}
 .topic{color:var(--accent);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .new{color:#d9540b;font-weight:700}
@@ -55,6 +60,16 @@ const link = (text, url) => { const a = el("a", text); a.href = safe(url); a.tar
 const ago = t => { if (!t) return ""; const m = Math.max(1, (Date.now()/1000 - t)/60);
   return m < 60 ? `${Math.floor(m)} min ago` : m < 1440 ? `${Math.floor(m/60)} h ago` : `${Math.floor(m/1440)} d ago`; };
 
+const icon = i => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(i.site)}&sz=128`;
+function img(src, cls) {
+  const n = el("img", "", cls); n.alt = ""; n.loading = "lazy"; n.referrerPolicy = "no-referrer"; n.src = src; return n;
+}
+function picture(i) {
+  const n = img(i.image ? safe(i.image) : icon(i), i.image ? "pic" : "pic icon");
+  n.onerror = () => { if (n.classList.contains("icon")) n.remove(); else { n.className = "pic icon"; n.src = icon(i); } };
+  const a = link("", i.link); a.tabIndex = -1; a.setAttribute("aria-hidden", "true"); a.append(n); return a;
+}
+
 let data, tab = TABS[location.hash.slice(1)] ? location.hash.slice(1) : "all";
 let seen = 0;
 try { seen = +localStorage.getItem("seen") || 0; } catch {}
@@ -74,12 +89,14 @@ function render() {
   const rows = visible().map(i => {
     const meta = el("div", "", "meta");
     meta.append(el("span", i.topic, "topic"), el("span", i.source));
+    meta.children[1].prepend(img(icon(i), "fav"));
     if (i.time) meta.append(el("span", ago(i.time)));
     if (seen && i.time > seen) meta.append(el("span", "NEW", "new"));
     if (i.also?.length) meta.append(el("span", "also on " + i.also.join(", ")));
     const h = el("h2"); h.lang = i.lang; h.append(link(i.title, i.link));
-    const row = el("article"); row.append(meta, h);
-    if (i.summary) { const p = el("p", i.summary); p.lang = i.lang; row.append(p); }
+    const text = el("div", "", "text"); text.append(meta, h);
+    if (i.summary) { const p = el("p", i.summary); p.lang = i.lang; text.append(p); }
+    const row = el("article"); row.append(text, picture(i));
     return row;
   });
   $("#list").replaceChildren(...(rows.length ? rows : [el("article", "Nothing here right now.")]));

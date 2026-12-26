@@ -3,7 +3,7 @@ import calendar, html, json, re, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 import feedparser
 
@@ -11,6 +11,7 @@ ROOT = Path(__file__).parent
 UA = "Mozilla/5.0 (compatible; NewsHub/1.0; personal feed reader)"
 MAX_AGE_DAYS = 14
 PER_SOURCE = 30
+SUMMARY = 350
 
 # First match wins. English and German word starts.
 TOPICS = [
@@ -45,6 +46,47 @@ class FeedLinks(HTMLParser):
         a = dict(attrs)
         if tag == "link" and a.get("type") in ("application/rss+xml", "application/atom+xml") and a.get("href"):
             self.found.append(a["href"])
+
+
+def web_url(url, base=""):
+    url = urljoin(base, html.unescape(url or "").strip())
+    return url if url.startswith(("http://", "https://")) else ""
+
+
+def feed_image(e, link):
+    """The picture a feed entry carries, if it has one."""
+    found = [m.get("url") for m in e.get("media_content", [])
+             if m.get("medium", "image") == "image" and not m.get("type", "image").startswith(("video", "audio"))]
+    found += [m.get("url") for m in e.get("media_thumbnail", [])]
+    found += [x.get("href") for x in e.get("enclosures", []) if x.get("type", "").startswith("image")]
+    body = e.get("summary", "") + "".join(c.get("value", "") for c in e.get("content", []))
+    found += re.findall(r"""<img[^>]+?\ssrc=["']([^"']+)""", body)
+    # Skip tracking pixels and emoji.
+    return next((u for u in (web_url(x, link) for x in found if x)
+                 if u and not re.search(r"pixel|emoji|gravatar|feedburner|\.gif", u)), "")
+
+
+class Meta(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.tags = {}
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        key = a.get("property") or a.get("name")
+        if tag == "meta" and key and a.get("content"):
+            self.tags.setdefault(key.lower(), a["content"])
+
+
+def fill_from_page(item):
+    """Ask the article page for a picture or overview the feed left out."""
+    try:
+        meta = Meta()
+        meta.feed(get(item["link"]).decode("utf-8", "replace"))
+    except Exception:
+        return
+    item["image"] = item["image"] or web_url(meta.tags.get("og:image"), item["link"])
+    item["summary"] = item["summary"] or clean(meta.tags.get("og:description"), SUMMARY)
 
 
 def load_feed(src):
@@ -89,8 +131,11 @@ def read_source(src, popular=False):
         if when and now - when > MAX_AGE_DAYS * 86400:
             continue
         # Popular feeds' summaries are only link boilerplate.
-        summary = "" if popular else clean(e.get("summary"), 220)
-        items.append({"title": title, "link": link, "summary": summary, "time": when,
+        summary = "" if popular else clean(e.get("summary"), SUMMARY)
+        # Google News names the publisher separately; its own links only redirect.
+        site = e.get("source", {}).get("href") or link
+        items.append({"image": feed_image(e, link), "site": urlsplit(site).hostname or "",
+                      "title": title, "link": link, "summary": summary, "time": when,
                       "source": src["name"], "section": src.get("section", "interesting"),
                       "lang": src.get("lang", "en"), "topic": topic_of(f"{title} {summary}"),
                       "rank": rank})
@@ -135,6 +180,8 @@ def main():
     popular, popular_status = collect(config["popular"], popular=True)
     if not items:
         sys.exit("No source could be read; keeping the previous news.json.")
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(fill_from_page, [i for i in items if not (i["image"] and i["summary"])]))
     mark_shared(items)
     items.sort(key=lambda i: i["time"] or 0, reverse=True)
     popular.sort(key=lambda i: i["rank"])
