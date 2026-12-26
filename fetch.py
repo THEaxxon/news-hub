@@ -89,11 +89,11 @@ def read_source(src, popular=False):
         if when and now - when > MAX_AGE_DAYS * 86400:
             continue
         # Popular feeds' summaries are only link boilerplate.
-        summary = "" if popular else clean(e.get("summary"), 220)
+        summary = "" if popular or src.get("top") else clean(e.get("summary"), 220)
         items.append({"title": title, "link": link, "summary": summary, "time": when,
                       "source": src["name"], "section": src.get("section", "interesting"),
                       "lang": src.get("lang", "en"), "topic": topic_of(f"{title} {summary}"),
-                      "rank": rank})
+                      "rank": rank, "top": src.get("top", False)})
     items.sort(key=lambda i: i["time"] or 0, reverse=True) if not popular else None
     return items[:10 if popular else PER_SOURCE]
 
@@ -124,8 +124,15 @@ def collect(sources, popular=False):
             print(f"FAILED {src['name']}: {err}", file=sys.stderr)
             return [], {"name": src["name"], "ok": False, "count": 0}
 
+    # Reddit limits request rates, so its feeds are read one at a time with a pause.
+    reddit = [s for s in sources if "reddit.com" in s.get("feed", "")]
+    others = [s for s in sources if s not in reddit]
     with ThreadPoolExecutor(8) as pool:
-        results = list(pool.map(one, sources))
+        results = list(pool.map(one, others))
+    for n, src in enumerate(reddit):
+        if n:
+            time.sleep(20)
+        results.append(one(src))
     return [i for found, _ in results for i in found], [status for _, status in results]
 
 
