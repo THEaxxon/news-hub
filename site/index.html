@@ -44,6 +44,7 @@ footer a{text-decoration:underline;margin-right:12px}
   <div class="filters">
     <input id="search" type="search" placeholder="Search headlines" aria-label="Search headlines">
     <select id="source" aria-label="Website"></select>
+    <select id="order" aria-label="Order" hidden><option value="best">Best first</option><option value="new">Newest first</option></select>
   </div>
 </div></header>
 <main>
@@ -51,8 +52,7 @@ footer a{text-decoration:underline;margin-right:12px}
   <footer></footer>
 </main>
 <script>
-const TABS = {all:"Latest", popular:"Popular", nature:"Nature & Animals", interesting:"Interesting"};
-const NATURE_TOPICS = ["Animals","Oceans","Nature","Climate"];
+const TABS = {all:"Latest", popular:"Popular", interestingaf:"InterestingAF", amazingnature:"AmazingNature"};
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
 const safe = url => /^https?:\/\//i.test(url) ? url : "#";
@@ -76,8 +76,9 @@ try { seen = +localStorage.getItem("seen") || 0; } catch {}
 
 function visible() {
   let list = data.items;
-  if (tab === "nature") list = list.filter(i => i.section === "nature" || NATURE_TOPICS.includes(i.topic));
-  if (tab === "interesting") list = list.filter(i => i.section === "interesting");
+  // The two account timelines arrive ranked, best first.
+  const picks = data.channels?.[tab];
+  if (picks) list = $("#order").value === "new" ? [...picks].sort((a, b) => b.time - a.time) : picks;
   // Popular: headlines several websites share, then Google News' science and wildlife picks.
   if (tab === "popular") list = [...data.items.filter(i => i.also.length), ...data.popular];
   const q = $("#search").value.trim().toLowerCase(), src = $("#source").value;
@@ -86,6 +87,7 @@ function visible() {
 
 function render() {
   for (const b of $("#tabs").children) b.setAttribute("aria-pressed", b.dataset.tab === tab);
+  $("#order").hidden = !data.channels?.[tab];
   const rows = visible().map(i => {
     const meta = el("div", "", "meta");
     meta.append(el("span", i.topic, "topic"), el("span", i.source));
@@ -129,7 +131,7 @@ for (const [key, label] of Object.entries(TABS)) {
   $("#tabs").append(b);
 }
 $("#search").oninput = () => data && render();
-$("#source").onchange = () => data && render();
+$("#source").onchange = $("#order").onchange = () => data && render();
 load();
 setInterval(load, 10 * 60 * 1000);
 </script>

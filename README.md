@@ -7,6 +7,9 @@ One page with the latest stories from your websites, refreshed every hour by Git
 2. In the repository: Settings → Pages → Source: **GitHub Actions**.
 3. Actions tab → "Update news" → Run workflow.
 
+## The two account timelines
+`channels.py` decides what appears under InterestingAF and AmazingNature. Edit its word lists to tune them.
+
 ## Add a website
 Add a line to `sources.json` under `sources`. The feed is found from the website's address if the site advertises one:
 

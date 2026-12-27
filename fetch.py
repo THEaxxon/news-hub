@@ -7,6 +7,8 @@ from urllib.parse import urljoin, urlsplit
 
 import feedparser
 
+import channels
+
 ROOT = Path(__file__).parent
 UA = "Mozilla/5.0 (compatible; NewsHub/1.0; personal feed reader)"
 MAX_AGE_DAYS = 14
@@ -185,7 +187,8 @@ def main():
     mark_shared(items)
     items.sort(key=lambda i: i["time"] or 0, reverse=True)
     popular.sort(key=lambda i: i["rank"])
-    out = {"updated": int(time.time()), "items": items, "popular": popular,
+    now = int(time.time())
+    out = {"channels": channels.pick(items, now), "updated": now, "items": items, "popular": popular,
            "status": status + popular_status, "links": config.get("links", [])}
     (ROOT / "site" / "news.json").write_text(json.dumps(out, ensure_ascii=False), "utf-8")
     print(f"{len(items)} stories, {len(popular)} popular, "

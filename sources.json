@@ -8,7 +8,13 @@
     {"name": "Spektrum", "url": "https://www.spektrum.de/", "feed": "https://www.spektrum.de/alias/rss/spektrum-de-rss-feed/996406", "section": "interesting", "lang": "de"},
     {"name": "RiffReporter", "url": "https://www.riffreporter.de/de", "section": "nature", "lang": "de"},
     {"name": "Dexerto", "url": "https://www.dexerto.com/", "feed": "https://www.dexerto.com/feed/", "section": "interesting"},
-    {"name": "New York Post", "url": "https://nypost.com/", "feed": "https://nypost.com/feed/", "section": "interesting"}
+    {"name": "New York Post", "url": "https://nypost.com/", "feed": "https://nypost.com/feed/", "section": "interesting"},
+    {"name": "Mongabay", "url": "https://news.mongabay.com/", "feed": "https://news.mongabay.com/feed/", "section": "nature"},
+    {"name": "Live Science", "url": "https://www.livescience.com/", "feed": "https://www.livescience.com/feeds/all", "section": "interesting"},
+    {"name": "ScienceAlert", "url": "https://www.sciencealert.com/", "feed": "https://www.sciencealert.com/feed", "section": "interesting"},
+    {"name": "Smithsonian", "url": "https://www.smithsonianmag.com/", "feed": "https://www.smithsonianmag.com/rss/latest_articles/", "section": "interesting"},
+    {"name": "Phys.org Animals", "url": "https://phys.org/biology-news/plants-animals/", "feed": "https://phys.org/rss-feed/biology-news/plants-animals/", "section": "nature"},
+    {"name": "Good News Network", "url": "https://www.goodnewsnetwork.org/", "feed": "https://www.goodnewsnetwork.org/feed/", "section": "interesting"}
   ],
   "popular": [
     {"name": "Google News Science", "feed": "https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=en-US&gl=US&ceid=US:en"},
