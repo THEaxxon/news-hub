@@ -10,6 +10,12 @@ One page with the latest stories from your websites, refreshed every hour by Git
 ## The two account timelines
 `channels.py` decides what appears under InterestingAF and AmazingNature. Edit its word lists to tune them.
 
+## Experimental tab and the Update button
+`experimental.json` lists the hundreds of feeds behind the Experimental tab.
+Update reloads the newest published news. To make it collect new stories on demand, create a
+fine-grained token (GitHub → Settings → Developer settings) limited to this repository with
+"Actions: Read and write", then use "Set up instant updates" at the bottom of the page.
+
 ## Add a website
 Add a line to `sources.json` under `sources`. The feed is found from the website's address if the site advertises one:
 

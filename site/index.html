@@ -12,7 +12,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,san
 main,header>div{max-width:760px;margin:0 auto;padding:0 16px}
 header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 0 10px;z-index:1}
 h1{font-size:20px;margin:0;display:inline}
-#updated{color:var(--dim);font-size:13px;margin-left:10px}
+#updated{color:var(--dim);font-size:13px;margin:0 8px 0 10px}
+#refresh{font-size:13px;padding:3px 10px}
+#note{font-size:13px;color:var(--dim)}
+#more{display:block;margin:18px auto}
+footer button{font-size:13px;margin-top:12px}
 nav{display:flex;gap:6px;margin:10px 0;overflow-x:auto}
 button,select,input{font:inherit;font-size:14px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
 button{cursor:pointer;white-space:nowrap}
@@ -39,7 +43,8 @@ footer a{text-decoration:underline;margin-right:12px}
 </head>
 <body>
 <header><div>
-  <h1>News Hub</h1><span id="updated"></span>
+  <h1>News Hub</h1><span id="updated"></span> <button id="refresh" type="button">Update</button>
+  <div id="note" role="status"></div>
   <nav id="tabs"></nav>
   <div class="filters">
     <input id="search" type="search" placeholder="Search headlines" aria-label="Search headlines">
@@ -49,10 +54,11 @@ footer a{text-decoration:underline;margin-right:12px}
 </div></header>
 <main>
   <div id="list">Loading…</div>
+  <button id="more" type="button" hidden>Show more</button>
   <footer></footer>
 </main>
 <script>
-const TABS = {all:"Latest", popular:"Popular", interestingaf:"InterestingAF", amazingnature:"AmazingNature"};
+const TABS = {all:"Latest", popular:"Popular", interestingaf:"InterestingAF", amazingnature:"AmazingNature", experimental:"Experimental"};
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
 const safe = url => /^https?:\/\//i.test(url) ? url : "#";
@@ -71,11 +77,12 @@ function picture(i) {
 }
 
 let data, tab = TABS[location.hash.slice(1)] ? location.hash.slice(1) : "all";
-let seen = 0;
+let seen = 0, extra = null, shown = 60;
+const REPO = "THEaxxon/news-hub";
 try { seen = +localStorage.getItem("seen") || 0; } catch {}
 
 function visible() {
-  let list = data.items;
+  let list = tab === "experimental" ? extra?.items || [] : data.items;
   // The two account timelines arrive ranked, best first.
   const picks = data.channels?.[tab];
   if (picks) list = $("#order").value === "new" ? [...picks].sort((a, b) => b.time - a.time) : picks;
@@ -85,10 +92,28 @@ function visible() {
   return list.filter(i => (!src || i.source === src) && (!q || `${i.title} ${i.summary} ${i.topic}`.toLowerCase().includes(q)));
 }
 
+function fillSources() {
+  const all = tab === "experimental" ? extra?.items || [] : [...data.items, ...data.popular];
+  const chosen = $("#source").value, names = [...new Set(all.map(i => i.source))].sort();
+  $("#source").replaceChildren(new Option(`All websites (${names.length})`, ""), ...names.map(n => new Option(n, n)));
+  $("#source").value = names.includes(chosen) ? chosen : "";
+}
+
+async function loadExtra() {
+  try {
+    const res = await fetch(`experimental.json?t=${Date.now()}`, {cache: "no-store"});
+    if (!res.ok) throw new Error(res.status);
+    extra = await res.json();
+  } catch { return; }
+  if (tab === "experimental") { fillSources(); render(); }
+}
+
 function render() {
   for (const b of $("#tabs").children) b.setAttribute("aria-pressed", b.dataset.tab === tab);
   $("#order").hidden = !data.channels?.[tab];
-  const rows = visible().map(i => {
+  const list = visible();
+  $("#more").hidden = list.length <= shown;
+  const rows = list.slice(0, shown).map(i => {
     const meta = el("div", "", "meta");
     meta.append(el("span", i.topic, "topic"), el("span", i.source));
     meta.children[1].prepend(img(icon(i), "fav"));
@@ -101,12 +126,12 @@ function render() {
     const row = el("article"); row.append(text, picture(i));
     return row;
   });
-  $("#list").replaceChildren(...(rows.length ? rows : [el("article", "Nothing here right now.")]));
+  $("#list").replaceChildren(...(rows.length ? rows : [el("article", tab === "experimental" && !extra ? "Loading…" : "Nothing here right now.")]));
 }
 
 async function load() {
   try {
-    const res = await fetch("news.json", {cache: "no-store"});
+    const res = await fetch(`news.json?t=${Date.now()}`, {cache: "no-store"});
     if (!res.ok) throw new Error(res.status);
     data = await res.json();
   } catch {
@@ -114,26 +139,70 @@ async function load() {
     return;
   }
   $("#updated").textContent = "updated " + ago(data.updated);
-  const chosen = $("#source").value;
-  const names = [...new Set([...data.items, ...data.popular].map(i => i.source))].sort();
-  $("#source").replaceChildren(new Option("All websites", ""), ...names.map(n => new Option(n, n)));
-  $("#source").value = names.includes(chosen) ? chosen : "";
+  fillSources();
   const foot = $("footer"), failed = data.status.filter(s => !s.ok).map(s => s.name);
   foot.replaceChildren(el("div", "Open directly:"), ...data.links.map(l => link(l.name, l.url)));
   if (failed.length) foot.append(el("div", "Could not be read in the last update: " + failed.join(", ")));
+  const setup = el("button", token() ? "Turn off instant updates" : "Set up instant updates"); setup.type = "button"; setup.onclick = setupToken;
+  foot.append(setup, el("div", "Experimental feed list partly from Kagi News and awesome-rss-feeds."));
   render();
   try { localStorage.setItem("seen", data.updated); } catch {}
 }
 
+// Without a key, Update loads the newest published news. With the owner's own GitHub
+// key, kept only in this browser, it also asks GitHub to collect new stories now.
+function token() { try { return localStorage.getItem("ghToken") || ""; } catch { return ""; } }
+const note = text => { $("#note").textContent = text; };
+
+function setupToken() {
+  try {
+    if (token()) { localStorage.removeItem("ghToken"); note("Instant updates are off."); }
+    else {
+      const key = prompt(`Paste a GitHub fine-grained token for ${REPO} only, with the permission "Actions: Read and write". It is stored in this browser only.`);
+      if (!key?.trim()) return;
+      localStorage.setItem("ghToken", key.trim()); note("Instant updates are on. Press Update.");
+    }
+  } catch { note("This browser does not allow saving the token."); return; }
+  load();
+}
+
+async function reload() { await load(); if (extra || tab === "experimental") await loadExtra(); }
+
+async function update() {
+  const button = $("#refresh"); button.disabled = true;
+  try {
+    const before = data?.updated;
+    if (!token()) {
+      note("Checking…"); await reload();
+      note(data?.updated > before ? "New stories loaded." : "You already have the newest published news.");
+      return;
+    }
+    note("Asking GitHub for new stories…");
+    const res = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/update.yml/dispatches`, {method: "POST",
+      headers: {Authorization: `Bearer ${token()}`, Accept: "application/vnd.github+json"}, body: JSON.stringify({ref: "main"})});
+    if (!res.ok) { note(`GitHub refused the request (${res.status}). Check the token, or turn instant updates off below.`); return; }
+    note("Collecting new stories. This takes a few minutes…");
+    for (let n = 0; n < 48; n++) {
+      await new Promise(done => setTimeout(done, 10000));
+      await load();
+      if (data?.updated > before) { if (extra) await loadExtra(); note("New stories loaded."); return; }
+    }
+    note("Still running. Press Update again a little later.");
+  } catch { note("Could not reach the server. Try again."); }
+  finally { button.disabled = false; }
+}
+
 for (const [key, label] of Object.entries(TABS)) {
   const b = el("button", label); b.dataset.tab = key;
-  b.onclick = () => { tab = key; location.hash = key; render(); scrollTo(0, 0); };
+  b.onclick = () => { tab = key; location.hash = key; shown = 60; note(""); if (data) { fillSources(); render(); } if (key === "experimental") loadExtra(); scrollTo(0, 0); };
   $("#tabs").append(b);
 }
 $("#search").oninput = () => data && render();
 $("#source").onchange = $("#order").onchange = () => data && render();
-load();
-setInterval(load, 10 * 60 * 1000);
+$("#refresh").onclick = update;
+$("#more").onclick = () => { shown += 60; render(); };
+reload();
+setInterval(reload, 10 * 60 * 1000);
 </script>
 </body>
 </html>

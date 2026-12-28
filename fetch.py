@@ -33,9 +33,9 @@ STOP = set("the a an and or of to in on for with is are was how why what new fro
            "this that could can will says study der die das und ein eine für mit von ist sind wie warum".split())
 
 
-def get(url):
+def get(url, timeout=25):
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=25) as res:
+    with urllib.request.urlopen(req, timeout=timeout) as res:
         return res.read(5_000_000)
 
 
@@ -193,6 +193,13 @@ def main():
     (ROOT / "site" / "news.json").write_text(json.dumps(out, ensure_ascii=False), "utf-8")
     print(f"{len(items)} stories, {len(popular)} popular, "
           f"{sum(s['ok'] for s in status)}/{len(status)} sources ok")
+
+    # An extra tab; a problem here must not stop the main news from publishing.
+    try:
+        import experimental
+        experimental.build(ROOT / "site" / "experimental.json")
+    except Exception as err:
+        print(f"FAILED experimental tab: {err}", file=sys.stderr)
 
 
 if __name__ == "__main__":
