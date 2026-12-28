@@ -32,6 +32,9 @@ def read(entry):
             # Undated or future-dated stories would sit on top forever.
             if not title or not stamp or not link.startswith(("http://", "https://")):
                 continue
+            # Some feeds declare no language; skip headlines in other alphabets.
+            if sum(c.isalpha() and ord(c) > 0x24F for c in title) > 5:
+                continue
             when = calendar.timegm(stamp)
             if not now - MAX_AGE_HOURS * 3600 < when <= now + 3600:
                 continue
