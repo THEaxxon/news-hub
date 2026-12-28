@@ -189,7 +189,8 @@ def main():
     popular.sort(key=lambda i: i["rank"])
     now = int(time.time())
     out = {"channels": channels.pick(items, now), "updated": now, "items": items, "popular": popular,
-           "status": status + popular_status, "links": config.get("links", [])}
+           "status": status + popular_status, "links": config.get("links", []),
+           "reddit": config.get("reddit", {}), "x": config.get("x", {})}
     (ROOT / "site" / "news.json").write_text(json.dumps(out, ensure_ascii=False), "utf-8")
     print(f"{len(items)} stories, {len(popular)} popular, "
           f"{sum(s['ok'] for s in status)}/{len(status)} sources ok")

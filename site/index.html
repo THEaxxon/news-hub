@@ -17,11 +17,18 @@ h1{font-size:20px;margin:0;display:inline}
 #note{font-size:13px;color:var(--dim)}
 #more{display:block;margin:18px auto}
 footer button{font-size:13px;margin-top:12px}
+h3{font-size:14px;margin:20px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips a,.open{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:14px}
+.hint{margin-top:14px;-webkit-line-clamp:unset}
+.open{display:inline-block;margin:12px 0}
+iframe{display:block;width:100%;height:75vh;border:1px solid var(--line);border-radius:8px}
 nav{display:flex;gap:6px;margin:10px 0;overflow-x:auto}
 button,select,input{font:inherit;font-size:14px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
 button{cursor:pointer;white-space:nowrap}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .filters{display:flex;gap:6px}
+.filters[hidden]{display:none}
 input{flex:1;min-width:0}
 article{padding:14px 0;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:flex-start}
 .text{flex:1;min-width:0;overflow-wrap:break-word}
@@ -58,7 +65,7 @@ footer a{text-decoration:underline;margin-right:12px}
   <footer></footer>
 </main>
 <script>
-const TABS = {all:"Latest", popular:"Popular", interestingaf:"InterestingAF", amazingnature:"AmazingNature", experimental:"Experimental"};
+const TABS = {all:"Latest", popular:"Popular", interestingaf:"InterestingAF", amazingnature:"AmazingNature", experimental:"Experimental", reddit:"Reddit", x:"X"};
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
 const safe = url => /^https?:\/\//i.test(url) ? url : "#";
@@ -108,8 +115,53 @@ async function loadExtra() {
   if (tab === "experimental") { fillSources(); render(); }
 }
 
+// Reddit and X offer no free feed to collect from, so these tabs link to or embed their own pages.
+let account = "", drawn = "";
+
+function redditView() {
+  const out = [el("p", "Each button opens that community's top posts of the last 24 hours on Reddit.", "hint")];
+  for (const [group, names] of Object.entries(data.reddit || {})) {
+    const chips = el("div", "", "chips");
+    chips.append(...names.map(n => link(n.startsWith("user/") ? "My feed: " + n.split("/").pop() : n,
+      `https://www.reddit.com/${n}/top/?t=day`)));
+    out.push(el("h3", group), chips);
+  }
+  return out;
+}
+
+function xView() {
+  const out = [];
+  for (const [group, names] of Object.entries(data.x || {})) {
+    const chips = el("div", "", "chips");
+    for (const name of names) {
+      account ||= name;
+      const b = el("button", "@" + name); b.type = "button"; b.setAttribute("aria-pressed", name === account);
+      b.onclick = () => { account = name; render(); };
+      chips.append(b);
+    }
+    out.push(el("h3", group), chips);
+  }
+  if (!account) return out;
+  const open = link(`Open @${account} on X`, `https://x.com/${encodeURIComponent(account)}`); open.className = "open";
+  // A plain frame keeps X's code away from this page and anything it stores.
+  const frame = el("iframe"); frame.title = `Posts from @${account}`;
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  frame.src = `https://syndication.twitter.com/srv/timeline-profile/screen-name/${encodeURIComponent(account)}?dnt=true&theme=${dark}`;
+  out.push(open, el("p", "X decides what shows here. If it stays empty or looks old, log in to X in this browser or use the link above.", "hint"), frame);
+  return out;
+}
+
 function render() {
   for (const b of $("#tabs").children) b.setAttribute("aria-pressed", b.dataset.tab === tab);
+  const social = tab === "reddit" || tab === "x";
+  $(".filters").hidden = social;
+  if (social) {
+    $("#more").hidden = true;
+    // Redraw only on a change, so the timed refresh does not reload the frame mid-scroll.
+    const state = tab + account + JSON.stringify(data[tab]);
+    if (state !== drawn || !$("#list .chips")) { $("#list").replaceChildren(...(tab === "x" ? xView() : redditView())); drawn = tab + account + JSON.stringify(data[tab]); }
+    return;
+  }
   $("#order").hidden = !data.channels?.[tab];
   const list = visible();
   $("#more").hidden = list.length <= shown;
